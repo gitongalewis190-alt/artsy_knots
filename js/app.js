@@ -2200,7 +2200,7 @@ function lineArt(k) {
 }
 const CHANGELOG = [
   {
-    id: '2026-12-03', date: 'December 2026',
+    id: '2026-12-04', date: 'December 2026',
     steps: [
       { id: 'styles', art: 'styles', kicker: 'Update 1', title: 'Five new ways to present your studio',
         body: 'Choose a complete look for the whole site, in light or dark. Field guide, Notebook, Avionics, Midnight Ledger and Sage Calm are ready, and your own palette stays safe under Studio default.',
