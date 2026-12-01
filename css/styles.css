@@ -598,3 +598,15 @@ body[data-lowperf] .overlay,body[data-lowperf] .modal,body[data-lowperf] .guide-
 .wl-list b{font-size:.9rem}.wl-list span{font-size:.83rem;color:var(--ink-soft);line-height:1.45}
 .wl-actions{display:flex;gap:10px}.wl-actions .cbtn{flex:1}
 .wl-skip{display:block;margin:14px auto 0;background:none;border:0;color:var(--ink-soft);font-size:.82rem;cursor:pointer}
+
+/* welcome card: follows her theme (light/dark, accent, surface, border, shape) and frosts the whole view */
+#welcomeOverlay{background:color-mix(in srgb,var(--bg-2) 38%,rgba(3,5,15,.28));backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%)}
+body[data-theme="dark"] #welcomeOverlay{background:rgba(3,5,15,.5)}
+#welcomeOverlay .modal.wl{border-radius:var(--radius);color:var(--ink);box-shadow:var(--glass-shadow),var(--glass-inner)}
+#welcomeOverlay .wl h3{color:var(--ink)}
+#welcomeOverlay .wl-list li{background:var(--glass-fill);border-color:var(--glass-stroke-soft);box-shadow:var(--glass-inner);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:calc(var(--radius) * .55)}
+body[data-surface="solid"] #welcomeOverlay .modal.wl{background:color-mix(in srgb,var(--bg-2) 94%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-surface="tint"] #welcomeOverlay .modal.wl{background:color-mix(in srgb,var(--accent) 18%,var(--glass-fill-strong))}
+body[data-surface="gradient"] #welcomeOverlay .modal.wl{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 42%,transparent),color-mix(in srgb,var(--accent-2) 30%,transparent))}
+body[data-glass="soft"] #welcomeOverlay{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#welcomeOverlay .wl-kicker{color:color-mix(in srgb,var(--accent) 65%,var(--ink))}
