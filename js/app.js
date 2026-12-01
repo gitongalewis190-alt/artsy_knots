@@ -264,6 +264,17 @@ const Toasts = {
   }
 };
 
+/* ── INTERFACE STYLES: token sets live in css/interface-styles.css; swatches are [paper, surface, ink, accent] ── */
+const STYLES = [
+  { id: '', name: 'Studio default', note: 'Your own palette and glass look', light: null, dark: null },
+  { id: 'field', name: 'Field guide', note: 'Grainy paper, sharp corners, bold flat colour', light: ['#eadfc6', '#fffdf8', '#14110d', '#1c6b3a'], dark: ['#1a1712', '#221f19', '#f1e8d3', '#5fd08a'] },
+  { id: 'notebook', name: 'Notebook', note: 'Serif, hand-drawn marks, warm and personal', light: ['#fbf7ee', '#fffdf8', '#1d1b17', '#2c6b43'], dark: ['#1b1914', '#221f19', '#efe9da', '#7fcf9a'] },
+  { id: 'avionics', name: 'Avionics', note: 'Instrument panel, monospace, one signal colour', light: ['#e9ece8', '#f5f7f4', '#121614', '#a84f00'], dark: ['#0c0f0e', '#141917', '#dfe5e0', '#ffb020'] },
+  { id: 'ledger', name: 'Midnight Ledger', note: 'Navy and gold, serif figures, calm', light: ['#eef0f5', '#ffffff', '#0c1426', '#8a6212'], dark: ['#0b1220', '#121b2e', '#eef1f7', '#e0b45a'] },
+  { id: 'sage', name: 'Sage Calm', note: 'Soft green, large radii, quiet shadows', light: ['#eef3ee', '#fbfdfb', '#1c2a22', '#3d7a5a'], dark: ['#0f1a14', '#16241c', '#e6f0e8', '#7fd1a1'] }
+];
+function styleById(id) { return STYLES.find(function (x) { return x.id === id; }) || STYLES[0]; }
+
 /* ── BUSY: progress for loading, saving and uploading ── */
 const Busy = {
   start(lbl) { $('busy').classList.add('show'); this.set(0, lbl || 'Working…'); },
@@ -537,13 +548,16 @@ const Render = {
   all() { this.theme(); this.brand(); this.copy(); this.contact(); Gallery.apply(); const yr = $('year'); if (yr) yr.textContent = new Date().getFullYear(); },
   theme() {
     const t = Store.state.theme, l = Store.state.layout, r = document.documentElement.style;
-    r.setProperty('--accent', t.accent); r.setProperty('--accent-2', t.accent2);
-    r.setProperty('--bg-1', t.bg1); r.setProperty('--bg-2', t.bg2); r.setProperty('--bg-3', t.bg3);
-    document.body.dataset.theme = t.dark ? 'dark' : 'light';
+    const sid = styleById(l.style || '').id, mode = t.dark ? 'dark' : 'light', root = document.documentElement;
+    if (sid) { ['--accent', '--accent-2', '--bg-1', '--bg-2', '--bg-3'].forEach(function (k) { r.removeProperty(k); }); }
+    else { r.setProperty('--accent', t.accent); r.setProperty('--accent-2', t.accent2); r.setProperty('--bg-1', t.bg1); r.setProperty('--bg-2', t.bg2); r.setProperty('--bg-3', t.bg3); }
+    if (sid) { document.body.dataset.style = sid; root.dataset.style = sid; root.dataset.mode = mode; }
+    else { delete document.body.dataset.style; delete root.dataset.style; delete root.dataset.mode; }
+    document.body.dataset.theme = mode;
     document.body.dataset.density = l.density; document.body.dataset.shape = l.shape;
     document.body.dataset.border = l.border || 'soft'; document.body.dataset.surface = l.surface || 'glass'; document.body.dataset.glass = l.glass || 'deep';
     document.body.dataset.view = l.view; document.body.dataset.bg = l.bgMode || 'caustic';
-    $('themeColor').setAttribute('content', t.bg3);
+    $('themeColor').setAttribute('content', sid ? styleById(sid)[mode][0] : t.bg3);
     Views.syncFab();
   },
   brand() {
@@ -1275,7 +1289,7 @@ const Edit = {
   },
   payments() { const m = Store.state.payments.mpesa; m.shortcode = this.v('f_mp_shortcode'); m.endpoint = this.v('f_mp_endpoint'); m.account = this.v('f_mp_account'); m.callback = this.v('f_mp_callback'); dSave(); },
   analytics() { Store.state.analytics.gaId = this.v('f_gaId').trim(); dSave(); GA.init(); },
-  toggleDark() { const sw = $('sw_dark'); sw.classList.toggle('on'); Store.state.theme.dark = sw.classList.contains('on'); Render.theme(); dSave(); },
+  toggleDark() { const sw = $('sw_dark'); sw.classList.toggle('on'); Store.state.theme.dark = sw.classList.contains('on'); Render.theme(); if (window.Console) Console.renderStyles(); dSave(); },
   toggleFx() { const l = Store.state.layout; l.fx = (l.fx === false); Physics.neuralOn = (l.fx !== false); Dock.sync(); dSave(); UI.hap(); },
   toggleLoc() { const l = Store.state.layout; l.locOn = (l.locOn === false); Dock.sync(); dSave(); UI.hap(); },
   setLoc() { const l = Store.state.layout; l.locLabel = val('f_locLabel').trim().slice(0, 80); l.locUrl = val('f_locUrl').trim().slice(0, 300); Dock.sync(); dSave(); },
@@ -1288,6 +1302,7 @@ const Edit = {
   },
   customAccent(hex) { const t = Store.state.theme; t.accent = hex; t.palette = 'custom'; t.accent2 = this._shade(hex, -28); Render.theme(); Console.renderPalettes(); dSave(); },
   _shade(hex, p) { const n = parseInt(hex.slice(1), 16); let r = (n >> 16) + p, g = ((n >> 8) & 255) + p, b = (n & 255) + p; r = Math.max(0, Math.min(255, r)); g = Math.max(0, Math.min(255, g)); b = Math.max(0, Math.min(255, b)); return '#' + (r << 16 | g << 8 | b).toString(16).padStart(6, '0'); },
+  setStyle(id) { Store.state.layout.style = styleById(id).id; Render.theme(); Console.renderStyles(); dSave(); UI.hap(); Toasts.push(id ? 'Style: ' + styleById(id).name : 'Back to the studio default'); },
   layout(kind, value) { Store.state.layout[kind] = value; Render.theme(); Console.renderLayout(); dSave(); UI.hap(); if (kind === 'bgMode') { document.body.dataset.bg = value; if (value === 'stars') Physics.initStars(); } }
 };
 const Settings = {
@@ -1588,7 +1603,18 @@ const Console = {
       return '<div class="swatch' + (k === cur ? ' sel' : '') + '" title="' + esc(v.label) + '" style="background:linear-gradient(135deg,' + v.accent + ',' + v.accent2 + ')" onclick="Edit.palette(\'' + k + '\')"><span class="slb">' + esc(v.label) + '</span></div>';
     }).join('');
   },
+  renderStyles() {
+    const el = $('styleOpts'); if (!el) return;
+    const cur = styleById(Store.state.layout.style || '').id, dark = !!Store.state.theme.dark;
+    el.innerHTML = STYLES.map(function (st) {
+      const sw = st.id ? (dark ? st.dark : st.light) : [Store.state.theme.bg3, '#ffffff', Store.state.theme.dark ? '#f3f7ff' : '#06243a', Store.state.theme.accent];
+      return '<button type="button" role="radio" class="style-opt" aria-checked="' + (st.id === cur) + '" onclick="Edit.setStyle(\'' + st.id + '\')">'
+        + '<div class="sw">' + sw.map(function (c) { return '<i style="background:' + esc(c) + '"></i>'; }).join('') + '</div>'
+        + '<span class="ck" aria-hidden="true">✓</span><b>' + esc(st.name) + '</b><small>' + esc(st.note) + '</small></button>';
+    }).join('');
+  },
   renderLayout() {
+    this.renderStyles();
     const d = Store.state.layout;
     const svgGlass = '<svg width="80" height="52" viewBox="0 0 80 52" fill="none"><rect width="80" height="52" rx="6" fill="#1b1530"/><rect x="6" y="6" width="68" height="22" rx="4" fill="#2a2046" opacity=".9"/><rect x="6" y="32" width="40" height="5" rx="2" fill="#3a2d63"/><rect x="6" y="40" width="25" height="4" rx="2" fill="#2f2452"/><rect x="54" y="38" width="20" height="8" rx="4" fill="#8b5cf6" opacity=".7"/></svg>';
     const svgSpatial = '<svg width="80" height="52" viewBox="0 0 80 52" fill="none"><rect width="80" height="52" rx="6" fill="#140f24"/><rect x="10" y="10" width="62" height="20" rx="4" fill="#2a2046" transform="rotate(-1 10 10)"/><rect x="7" y="8" width="62" height="20" rx="4" fill="#1d1538" opacity=".5" transform="rotate(-2 7 8)"/><rect x="6" y="34" width="38" height="4" rx="2" fill="#3a2d63"/><rect x="6" y="41" width="22" height="3" rx="2" fill="#2f2452"/></svg>';
@@ -2154,11 +2180,31 @@ Auth.show = function (v) { _showAuth.call(Auth, v); Auth.paintMethods(); };
 const _presentConsole = Console.present;
 Console.present = function () { _presentConsole.call(Console); Passkey.renderList(); };
 
-/* ── WELCOME: what's new card for the studio owner, shown on sign-in until acknowledged ── */
+/* ── CHANGELOG + WELCOME: newest release first. Add a release at the top to show a new card on next sign-in ── */
+const CHANGELOG = [
+  {
+    id: '2026-12-02', date: '2 Dec 2026', title: 'Your studio, more beautiful',
+    added: [
+      ['Interface styles', 'Five complete looks (Field guide, Notebook, Avionics, Midnight Ledger and Sage Calm), each in light and dark. Change them any time in Layout, the same way you change themes. Your own palette stays safe under Studio default.'],
+      ['Sharper photos', 'Uploads keep up to 2400 px at high quality, so images no longer look smoky.'],
+      ['Highest resolution', 'One tap in the editor lifts photos to 4096 px for your finest pieces.'],
+      ['Preview before you save', 'Tap any photo to see it full screen. Reorder it, remove it, and the first photo becomes the cover.'],
+      ['Photo stacks', 'Add several photos to one work. Visitors get a button on the right to browse them all.'],
+      ['Premium label', 'A gold badge for your finest work, next to Available, Sold and Featured.']
+    ],
+    fixed: [
+      'Photos are no longer compressed twice, which was softening them.',
+      'Transparent PNGs now save on a clean white background instead of turning black.',
+      'Choosing the same photo again after removing it now works.',
+      'Maximum photo size raised from 12 MB to 25 MB.'
+    ]
+  }
+];
 const Welcome = {
-  KEY: 'ak.upd.2026-12',
-  seen() { try { return localStorage.getItem(this.KEY) === '1'; } catch (e) { return false; } },
-  mark() { try { localStorage.setItem(this.KEY, '1'); } catch (e) {} },
+  KEY: 'ak.changelog.seen',
+  latest() { return CHANGELOG[0]; },
+  seen() { try { return localStorage.getItem(this.KEY) === this.latest().id; } catch (e) { return false; } },
+  mark() { try { localStorage.setItem(this.KEY, this.latest().id); } catch (e) {} },
   ensure() {
     if ($('welcomeOverlay')) return;
     const o = document.createElement('div');
@@ -2167,26 +2213,26 @@ const Welcome = {
     document.body.appendChild(o);
   },
   maybe() { if (this.seen() || !Auth.isAdmin) return; this.show(); },
+  release(r, first) {
+    return '<section class="wl-rel"><div class="wl-date">' + esc(r.date) + ' · ' + esc(r.title) + '</div>'
+      + '<div class="wl-sec">New</div><ul class="wl-list">' + r.added.map(function (x) { return '<li><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></li>'; }).join('') + '</ul>'
+      + (r.fixed && r.fixed.length ? '<div class="wl-sec">Also fixed</div><ul class="wl-fixed">' + r.fixed.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</section>';
+  },
   show() {
     this.ensure();
+    const rest = CHANGELOG.slice(1);
     $('welcomeOverlay').innerHTML = '<div class="modal wl">'
       + '<div class="wl-kicker">Studio update</div>'
       + '<h3 id="wlTitle">Welcome back, Bernice.</h3>'
-      + '<p class="wl-lede">Lewis has got your back. Your app just got an upgrade, so your vision shows up exactly as you made it.</p>'
-      + '<ul class="wl-list">'
-      + '<li><b>Sharper photos</b><span>Uploads now keep up to 2400 px at high quality. The smoky look is gone.</span></li>'
-      + '<li><b>Highest resolution</b><span>One tap in the editor lifts photos to 4096 px for your finest pieces.</span></li>'
-      + '<li><b>Preview before you save</b><span>Tap any photo to see it full screen, reorder it, or remove it. The first photo is your cover.</span></li>'
-      + '<li><b>Photo stacks</b><span>Add several photos to one work. Visitors get a button on the right to browse them all.</span></li>'
-      + '<li><b>Premium label</b><span>Mark your finest work with a gold Premium badge, next to Available, Sold and Featured.</span></li>'
-      + '</ul>'
-      + '<div class="wl-actions"><button type="button" class="cbtn cbtn-primary" onclick="Welcome.gotIt()">Got it</button>'
-      + '<button type="button" class="cbtn" onclick="Welcome.test()">Test it</button></div>'
+      + '<p class="wl-lede">Lewis has got your back, bringing your vision to life. Your app has been updated, and here is everything that changed.</p>'
+      + this.release(this.latest())
+      + (rest.length ? '<details class="wl-more"><summary>Earlier updates</summary>' + rest.map(function (r) { return Welcome.release(r); }).join('') + '</details>' : '')
+      + '<div class="wl-actions"><button type="button" class="cbtn wl-primary" onclick="Welcome.gotIt()">Got it</button>'
+      + '<button type="button" class="cbtn wl-ghost" onclick="Welcome.test()">Test it</button></div>'
       + '</div>';
     UI.openOverlay('welcomeOverlay');
   },
   gotIt() { this.mark(); $('welcomeOverlay').classList.remove('show'); UI.hap(); },
-  _unlock() { if (!document.querySelector('.overlay.show') && !$('console').classList.contains('show')) UI.unlockScroll(); },
   test() {
     this.mark();
     const works = Store.products.filter(function (p) { return p.type !== 'video'; });
@@ -2195,8 +2241,8 @@ const Welcome = {
       + '<div class="wl-kicker">Try it now</div><h3 id="wlTitle">Pick how you’d like to test.</h3>'
       + '<p class="wl-lede">Nothing changes until you press Save work.</p>'
       + (works.length ? '<div class="field"><label>Re-upload a photo for an existing work</label><select class="select" id="wl_pick">' + opts + '</select></div>'
-        + '<button type="button" class="cbtn cbtn-primary" style="width:100%;margin-bottom:10px" onclick="Welcome.go(\'edit\')">Re-upload a photo</button>' : '')
-      + '<button type="button" class="cbtn" style="width:100%" onclick="Welcome.go(\'new\')">Add a new product</button>'
+        + '<button type="button" class="cbtn wl-primary" style="width:100%;margin-bottom:10px" onclick="Welcome.go(\'edit\')">Re-upload a photo</button>' : '')
+      + '<button type="button" class="cbtn wl-ghost" style="width:100%" onclick="Welcome.go(\'new\')">Add a new product</button>'
       + '<button type="button" class="wl-skip" onclick="Welcome.gotIt()">Not now</button></div>';
   },
   go(mode) {

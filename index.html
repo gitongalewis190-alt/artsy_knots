@@ -21,7 +21,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{var c=JSON.parse(localStorage.getItem('ak.cache.v6')||'{}'),s=c.layout&&c.layout.style;if(s){document.documentElement.dataset.style=s;document.documentElement.dataset.mode=(c.theme&&c.theme.dark)?'dark':'light'}}catch(e){}</script>
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/interface-styles.css">
 </head>
 <body data-density="standard" data-shape="default" data-view="glass" data-theme="light">
 
@@ -242,6 +244,7 @@
     </div>
 
     <div class="cpanel" data-panel="layout">
+      <div class="field"><label>Interface style <span class="hint">Changes the whole look of the site for every visitor. Studio default keeps your own palette.</span></label><div class="style-grid" id="styleOpts" role="radiogroup" aria-label="Interface style"></div></div>
       <div class="field"><label>World &amp; view</label><div class="opt-grid" id="viewOpts"></div></div>
       <div class="field"><label>Gallery density</label><div class="opt-grid" id="densityOpts"></div></div>
       <div class="field"><label>Corner style</label><div class="opt-grid" id="shapeOpts"></div></div>
@@ -323,6 +326,7 @@
 
     <div class="cpanel" data-panel="access">
       <div class="status-banner s-live">Signed in as <b id="accEmail"></b></div>
+      <div class="field"><button type="button" class="cbtn" onclick="Welcome.show()">What’s new in the studio</button></div>
       <div class="field"><label>Passkeys on your account <span class="hint">Works on any device where the passkey syncs (iCloud Keychain or Google Password Manager).</span></label><div id="pkList" class="pk-list"><p class="hint">Sign in to manage passkeys.</p></div><button class="cbtn cbtn-primary" onclick="Passkey.addThisDevice()">Add a passkey to this device</button></div>
       <div class="toggle-row"><div class="tlabel">Studio guide<small>Show the help button for all visitors</small></div><div class="switch" id="sw_guide" onclick="Guide.toggle()"></div></div>
       <div class="field"><label>Change password <span class="hint">At least 10 characters.</span></label>
