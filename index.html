@@ -24,6 +24,7 @@
 <script>try{var c=JSON.parse(localStorage.getItem('ak.cache.v6')||'{}'),s=c.layout&&c.layout.style;if(s){document.documentElement.dataset.style=s;document.documentElement.dataset.mode=(c.theme&&c.theme.dark)?'dark':'light'}}catch(e){}</script>
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/interface-styles.css">
+<link rel="stylesheet" href="css/changelog.css">
 </head>
 <body data-density="standard" data-shape="default" data-view="glass" data-theme="light">
 
@@ -170,7 +171,7 @@
   <div class="console-head">
     <div class="con-ttl">
       <div id="consoleAvatar" style="width:38px;height:38px;border-radius:50%;overflow:hidden;flex-shrink:0;border:2px solid var(--glass-stroke);background:var(--accent);display:grid;place-items:center"></div>
-      <div><h3>Studio Console</h3><div class="con-sub" id="consoleSub">Live studio · changes publish instantly</div></div>
+      <div><h3>Studio Console</h3><div class="con-sub" id="consoleSub">Live studio · changes publish instantly</div><button type="button" class="cl-chip" id="clChip" style="display:none" onclick="Welcome.show()"></button></div>
     </div>
     <button class="x-btn" onclick="Console.close()" aria-label="Close console">×</button>
   </div>
@@ -326,7 +327,7 @@
 
     <div class="cpanel" data-panel="access">
       <div class="status-banner s-live">Signed in as <b id="accEmail"></b></div>
-      <div class="field"><button type="button" class="cbtn" onclick="Welcome.show()">What’s new in the studio</button></div>
+      <div class="field"><button type="button" class="cbtn" id="clBtn" onclick="Welcome.show(true)">What’s new in the studio</button></div>
       <div class="field"><label>Passkeys on your account <span class="hint">Works on any device where the passkey syncs (iCloud Keychain or Google Password Manager).</span></label><div id="pkList" class="pk-list"><p class="hint">Sign in to manage passkeys.</p></div><button class="cbtn cbtn-primary" onclick="Passkey.addThisDevice()">Add a passkey to this device</button></div>
       <div class="toggle-row"><div class="tlabel">Studio guide<small>Show the help button for all visitors</small></div><div class="switch" id="sw_guide" onclick="Guide.toggle()"></div></div>
       <div class="field"><label>Change password <span class="hint">At least 10 characters.</span></label>

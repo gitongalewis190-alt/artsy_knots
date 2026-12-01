@@ -2180,31 +2180,60 @@ Auth.show = function (v) { _showAuth.call(Auth, v); Auth.paintMethods(); };
 const _presentConsole = Console.present;
 Console.present = function () { _presentConsole.call(Console); Passkey.renderList(); };
 
-/* ── CHANGELOG + WELCOME: newest release first. Add a release at the top to show a new card on next sign-in ── */
+/* ── CHANGELOG JOURNEY ──
+   One release at a time, newest first. Each step is one screen with its own mono line-art drawing.
+   To announce something new, add a release at the top with a new id: it appears on her next sign-in.
+   Progress is remembered per device: steps she has clicked through never return; skipped ones do. */
+const LA = {
+  welcome: '<path d="M60 74 C20 48 28 20 48 24 C56 26 60 32 60 32 C60 32 64 26 72 24 C92 20 100 48 60 74 Z"/><path d="M96 14v12M90 20h12"/><path d="M20 58v10M15 63h10"/><circle cx="100" cy="64" r="2"/>',
+  styles: '<rect x="14" y="12" width="92" height="64" rx="6"/><path d="M14 27H106"/><rect x="26" y="40" width="20" height="20"/><rect x="50" y="40" width="20" height="20" rx="6"/><circle cx="85" cy="50" r="10"/><path d="M26 68H94"/>',
+  sharp: '<rect x="20" y="18" width="80" height="54" rx="4"/><path d="M20 62L44 40L62 56L76 44L100 64"/><circle cx="82" cy="32" r="6"/><path d="M8 28V10H26M94 10H112V28M112 62V80H94M26 80H8V62"/>',
+  hires: '<rect x="38" y="30" width="44" height="30" rx="2"/><path d="M53 30V60M68 30V60M38 45H82"/><path d="M14 14H30M14 14V30M14 14L34 34"/><path d="M106 14H90M106 14V30M106 14L86 34"/><path d="M14 76H30M14 76V60M14 76L34 56"/><path d="M106 76H90M106 76V60M106 76L86 56"/>',
+  stack: '<rect x="36" y="14" width="54" height="42" rx="3"/><path d="M28 22V62H82"/><path d="M20 30V68H74"/><circle cx="104" cy="35" r="9"/><path d="M101 30L107 35L101 40"/><circle cx="55" cy="76" r="1.6"/><circle cx="63" cy="76" r="1.6"/><circle cx="71" cy="76" r="1.6"/>',
+  premium: '<path d="M32 34L45 16H75L88 34L60 74Z"/><path d="M32 34H88M45 16L52 34L60 74L68 34L75 16"/><path d="M98 12v10M93 17h10"/><path d="M18 56v8M14 60h8"/>',
+  fixed: '<path d="M60 10L96 22V46C96 64 80 76 60 82C40 76 24 64 24 46V22Z"/><path d="M42 46L55 59L79 33"/>',
+  ready: '<rect x="22" y="40" width="76" height="38" rx="4"/><path d="M60 62V20M46 33L60 19L74 33"/><path d="M38 70H82"/>'
+};
+function lineArt(k) {
+  const body = (LA[k] || LA.welcome).replace(/<(path|circle|rect|line)\b/g, '<$1 pathLength="1"');
+  return '<svg class="la" viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + body + '</svg>';
+}
 const CHANGELOG = [
   {
-    id: '2026-12-02', date: '2 Dec 2026', title: 'Your studio, more beautiful',
-    added: [
-      ['Interface styles', 'Five complete looks (Field guide, Notebook, Avionics, Midnight Ledger and Sage Calm), each in light and dark. Change them any time in Layout, the same way you change themes. Your own palette stays safe under Studio default.'],
-      ['Sharper photos', 'Uploads keep up to 2400 px at high quality, so images no longer look smoky.'],
-      ['Highest resolution', 'One tap in the editor lifts photos to 4096 px for your finest pieces.'],
-      ['Preview before you save', 'Tap any photo to see it full screen. Reorder it, remove it, and the first photo becomes the cover.'],
-      ['Photo stacks', 'Add several photos to one work. Visitors get a button on the right to browse them all.'],
-      ['Premium label', 'A gold badge for your finest work, next to Available, Sold and Featured.']
-    ],
-    fixed: [
-      'Photos are no longer compressed twice, which was softening them.',
-      'Transparent PNGs now save on a clean white background instead of turning black.',
-      'Choosing the same photo again after removing it now works.',
-      'Maximum photo size raised from 12 MB to 25 MB.'
+    id: '2026-12-03', date: 'December 2026',
+    steps: [
+      { id: 'styles', art: 'styles', kicker: 'Update 1', title: 'Five new ways to present your studio',
+        body: 'Choose a complete look for the whole site, in light or dark. Field guide, Notebook, Avionics, Midnight Ledger and Sage Calm are ready, and your own palette stays safe under Studio default.',
+        points: ['Studio, then Layout, then Interface style', 'Applies to every visitor the moment you choose'] },
+      { id: 'sharp', art: 'sharp', kicker: 'Update 2', title: 'Photographs kept exactly as you shot them',
+        body: 'Uploads now hold up to 2400 px at high quality, so every image stays crisp instead of soft or smoky.',
+        points: ['Applies to every new upload', 'Existing photos can be re-uploaded to benefit'] },
+      { id: 'hires', art: 'hires', kicker: 'Update 3', title: 'Highest resolution, one tap away',
+        body: 'For your finest pieces, switch the editor to Highest resolution and the photo is kept at up to 4096 px.',
+        points: ['Editor, then Photos, then Highest resolution', 'Best for signature pieces, as files are larger'] },
+      { id: 'stack', art: 'stack', kicker: 'Update 4', title: 'Preview, arrange and stack',
+        body: 'Tap a staged photo to see it full screen, reorder it or remove it. Add several photos to one work and visitors browse them with a button on the right.',
+        points: ['The first photo becomes the cover', 'Cards show how many photos a work holds'] },
+      { id: 'premium', art: 'premium', kicker: 'Update 5', title: 'A mark for your finest work',
+        body: 'Label a piece Premium and it carries a gold badge, alongside Available, Sold and Featured.',
+        points: ['Editor, then Label, then Premium'] },
+      { id: 'fixes', art: 'fixed', kicker: 'Also fixed', title: 'Refinements behind the scenes',
+        list: ['Photos are no longer compressed twice, which softened them.', 'Transparent PNGs now save on a clean white background instead of turning black.', 'Choosing the same photo again after removing it now works.', 'The photo size limit is now 25 MB, up from 12 MB.'] }
     ]
   }
 ];
 const Welcome = {
-  KEY: 'ak.changelog.seen',
-  latest() { return CHANGELOG[0]; },
-  seen() { try { return localStorage.getItem(this.KEY) === this.latest().id; } catch (e) { return false; } },
-  mark() { try { localStorage.setItem(this.KEY, this.latest().id); } catch (e) {} },
+  KEY: 'ak.cl.progress', i: 0, queue: [], replay: false,
+  release() { return CHANGELOG[0]; },
+  load() { try { const d = JSON.parse(localStorage.getItem(this.KEY) || '{}'); return d.r === this.release().id ? (d.done || []) : []; } catch (e) { return []; } },
+  save(done) { try { localStorage.setItem(this.KEY, JSON.stringify({ r: this.release().id, done: done })); } catch (e) {} },
+  mark(id) { const d = this.load(); if (id && d.indexOf(id) < 0) { d.push(id); this.save(d); } this.chip(); },
+  pending() { const d = this.load(); return this.release().steps.filter(function (x) { return d.indexOf(x.id) < 0; }); },
+  chip() {
+    const n = this.pending().length, c = $('clChip'), b = $('clBtn');
+    if (c) { c.style.display = (n && Auth.isAdmin) ? '' : 'none'; c.textContent = n + (n === 1 ? ' update to review' : ' updates to review'); }
+    if (b) b.textContent = n ? 'What’s new in the studio · ' + n + ' to review' : 'What’s new in the studio';
+  },
   ensure() {
     if ($('welcomeOverlay')) return;
     const o = document.createElement('div');
@@ -2212,47 +2241,70 @@ const Welcome = {
     o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'wlTitle');
     document.body.appendChild(o);
   },
-  maybe() { if (this.seen() || !Auth.isAdmin) return; this.show(); },
-  release(r, first) {
-    return '<section class="wl-rel"><div class="wl-date">' + esc(r.date) + ' · ' + esc(r.title) + '</div>'
-      + '<div class="wl-sec">New</div><ul class="wl-list">' + r.added.map(function (x) { return '<li><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></li>'; }).join('') + '</ul>'
-      + (r.fixed && r.fixed.length ? '<div class="wl-sec">Also fixed</div><ul class="wl-fixed">' + r.fixed.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</section>';
-  },
-  show() {
+  maybe() { this.chip(); if (!Auth.isAdmin || !this.pending().length) return; this.show(); },
+  /* Opens the journey: only what she has not yet seen, or everything when replaying from Account */
+  show(replay) {
     this.ensure();
-    const rest = CHANGELOG.slice(1);
-    $('welcomeOverlay').innerHTML = '<div class="modal wl">'
-      + '<div class="wl-kicker">Studio update</div>'
-      + '<h3 id="wlTitle">Welcome back, Bernice.</h3>'
-      + '<p class="wl-lede">Lewis has got your back, bringing your vision to life. Your app has been updated, and here is everything that changed.</p>'
-      + this.release(this.latest())
-      + (rest.length ? '<details class="wl-more"><summary>Earlier updates</summary>' + rest.map(function (r) { return Welcome.release(r); }).join('') + '</details>' : '')
-      + '<div class="wl-actions"><button type="button" class="cbtn wl-primary" onclick="Welcome.gotIt()">Got it</button>'
-      + '<button type="button" class="cbtn wl-ghost" onclick="Welcome.test()">Test it</button></div>'
-      + '</div>';
-    UI.openOverlay('welcomeOverlay');
+    this.replay = !!replay;
+    const steps = (this.replay || !this.pending().length) ? this.release().steps.slice() : this.pending();
+    this.resume = !this.replay && steps.length < this.release().steps.length;
+    this.queue = [{ id: '_intro', art: 'welcome', intro: true }].concat(steps, [{ id: '_ready', art: 'ready', ready: true }]);
+    this.i = 0; this.draw(); UI.openOverlay('welcomeOverlay');
   },
-  gotIt() { this.mark(); $('welcomeOverlay').classList.remove('show'); UI.hap(); },
-  test() {
-    this.mark();
-    const works = Store.products.filter(function (p) { return p.type !== 'video'; });
-    const opts = works.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.title) + '</option>'; }).join('');
-    $('welcomeOverlay').innerHTML = '<div class="modal wl">'
-      + '<div class="wl-kicker">Try it now</div><h3 id="wlTitle">Pick how you’d like to test.</h3>'
-      + '<p class="wl-lede">Nothing changes until you press Save work.</p>'
-      + (works.length ? '<div class="field"><label>Re-upload a photo for an existing work</label><select class="select" id="wl_pick">' + opts + '</select></div>'
-        + '<button type="button" class="cbtn wl-primary" style="width:100%;margin-bottom:10px" onclick="Welcome.go(\'edit\')">Re-upload a photo</button>' : '')
-      + '<button type="button" class="cbtn wl-ghost" style="width:100%" onclick="Welcome.go(\'new\')">Add a new product</button>'
-      + '<button type="button" class="wl-skip" onclick="Welcome.gotIt()">Not now</button></div>';
+  draw() {
+    const q = this.queue, st = q[this.i], total = q.length, self = this;
+    const counted = q.filter(function (x) { return !x.intro && !x.ready; });
+    const pos = counted.indexOf(st);
+    const bars = q.map(function (x, k) { return '<i class="' + (k < self.i ? 'done' : (k === self.i ? 'on' : '')) + '"></i>'; }).join('');
+    let h = '<div class="modal wl"><div class="wl-top"><div class="wl-bars" aria-hidden="true">' + bars + '</div>'
+      + '<div class="wl-meta"><span>' + (st.intro ? 'Studio update' : (st.ready ? 'Ready' : 'Step ' + (pos + 1) + ' of ' + counted.length)) + '</span>'
+      + (st.ready ? '' : '<button type="button" class="wl-skip" onclick="Welcome.later()">Skip for now</button>') + '</div></div>'
+      + '<div class="wl-art" id="wlArt">' + lineArt(st.art) + '</div><div class="wl-body" aria-live="polite">';
+    if (st.intro) {
+      h += '<div class="wl-kicker">Studio update</div><h3 id="wlTitle">Welcome back, Bernice.</h3>'
+        + '<p class="wl-lede">Lewis has got your back. Your studio has been refined so your vision reaches every visitor exactly as you made it.</p>'
+        + '<p class="wl-sub">' + (this.resume ? counted.length + (counted.length === 1 ? ' update is' : ' updates are') + ' still waiting for you. It takes under a minute.' : 'A short tour of what is new. It takes under a minute.') + '</p>';
+    } else if (st.ready) {
+      const works = Store.products.filter(function (p) { return p.type !== 'video'; });
+      const opts = works.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.title) + '</option>'; }).join('');
+      h += '<div class="wl-kicker">You are all caught up</div><h3 id="wlTitle">Try it while it is fresh</h3>'
+        + '<p class="wl-lede">Re-upload a photo for an existing work, or add a new product. Nothing is published until you press Save work.</p>'
+        + (works.length ? '<label class="wl-lab" for="wl_pick">Existing work</label><select class="select" id="wl_pick">' + opts + '</select>' : '');
+    } else {
+      h += '<div class="wl-kicker">' + esc(st.kicker) + '</div><h3 id="wlTitle">' + esc(st.title) + '</h3>'
+        + (st.body ? '<p class="wl-lede">' + esc(st.body) + '</p>' : '')
+        + (st.points ? '<ul class="wl-points">' + st.points.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '')
+        + (st.list ? '<ul class="wl-points wl-ticks">' + st.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '');
+    }
+    h += '</div><div class="wl-actions">';
+    if (st.ready) {
+      h += (Store.products.some(function (p) { return p.type !== 'video'; }) ? '<button type="button" class="cbtn wl-ghost" onclick="Welcome.go(\'edit\')">Re-upload a photo</button>' : '')
+        + '<button type="button" class="cbtn wl-ghost" onclick="Welcome.go(\'new\')">Add a new product</button>'
+        + '</div><button type="button" class="wl-finish cbtn wl-primary" id="wlNext" onclick="Welcome.finish()">Finish</button>';
+    } else {
+      h += (this.i > 0 ? '<button type="button" class="cbtn wl-ghost wl-back" onclick="Welcome.back()" aria-label="Previous">Back</button>' : '')
+        + '<button type="button" class="cbtn wl-primary" id="wlNext" onclick="Welcome.next()">' + (st.intro ? 'Begin the tour' : (this.i === q.length - 2 ? 'Complete' : 'Next update')) + '</button></div>';
+    }
+    h += '</div>';
+    $('welcomeOverlay').innerHTML = h;
+    const nx = $('wlNext'); if (nx) setTimeout(function () { nx.focus({ preventScroll: true }); }, 140);
   },
+  next() {
+    const st = this.queue[this.i];
+    if (!st.intro && !st.ready) this.mark(st.id);
+    if (this.i < this.queue.length - 1) { this.i++; this.draw(); UI.hap(8); }
+  },
+  back() { if (this.i > 0) { this.i--; this.draw(); } },
+  later() { $('welcomeOverlay').classList.remove('show'); this.chip(); },
+  finish() { $('welcomeOverlay').classList.remove('show'); this.chip(); UI.hap([6, 20, 6]); },
   go(mode) {
     const id = mode === 'edit' && $('wl_pick') ? $('wl_pick').value : null;
-    $('welcomeOverlay').classList.remove('show');
+    $('welcomeOverlay').classList.remove('show'); this.chip();
     if (id) Editor.openEdit(id); else Editor.openNew('artwork');
   }
 };
 const _presentWelcome = Console.present;
-Console.present = function () { _presentWelcome.call(Console); setTimeout(function () { Welcome.maybe(); }, 450); };
+Console.present = function () { _presentWelcome.call(Console); Welcome.chip(); setTimeout(function () { Welcome.maybe(); }, 450); };
 
 /* ── STUDIO CARE: live storage, reset with 30-day undo, email change, welcome ── */
 const Studio = {
