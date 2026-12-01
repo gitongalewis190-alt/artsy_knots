@@ -67,14 +67,17 @@ function readAsDataURL(file) {
   });
 }
 function compressImage(dataUrl, maxDim, quality) {
-  maxDim = maxDim || 1000; quality = quality || 0.78;
+  maxDim = maxDim || 2400; quality = quality || 0.92;
   return new Promise(function (resolve) {
     const img = new Image();
     img.onload = function () {
       const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const cx = c.getContext('2d');
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+      cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+      cx.drawImage(img, 0, 0, c.width, c.height);
       resolve(c.toDataURL('image/jpeg', quality));
     };
     img.onerror = function () { resolve(dataUrl); };
@@ -665,6 +668,7 @@ const Gallery = {
       const isLiked = liked.indexOf(p.id) >= 0;
       const thumb = isVid ? (p.vthumb || Media.thumb(p)) : (p.images[0] || '');
       const media = thumb ? '<img src="' + esc(thumb) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">' : '<span class="glyph">' + Render.glyph(isVid ? 'video' : p.category) + '</span>';
+      const multi = (!isVid && p.images.length > 1) ? '<span class="stack-badge">' + p.images.length + ' photos ›</span>' : '';
       const play = isVid ? '<div class="play-badge"><div class="play-circle">' + ic('play', 20, true) + '</div></div>' + (p.duration ? '<span class="dur-badge">' + esc(p.duration) + '</span>' : '') : '';
       const fd = (5 + (i % 5) * 0.9).toFixed(1) + 's';
       const made = p.createdAt ? '<div class="made">' + ic('clock', 12) + ' Added ' + esc(new Date(p.createdAt).toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })) + '</div>' : '';
@@ -678,7 +682,7 @@ const Gallery = {
           ? '<button class="act act-cart" style="flex:1" onclick="event.stopPropagation();Detail.open(\'' + p.id + '\')">Watch</button>'
           : '<button class="act act-cart" style="flex:1" onclick="event.stopPropagation();Cart.add(\'' + p.id + '\')">' + (p.tag === 'sold' ? 'Sold' : 'Add to cart') + '</button><button class="act act-order" style="flex:1" onclick="event.stopPropagation();Checkout.orderNow(\'' + p.id + '\')">Order now</button>')
         + '</div>';
-      return '<article class="card" style="--fd:' + fd + '"' + (p.tag === 'sold' ? ' data-sold="1"' : '') + ' onclick="Detail.open(\'' + p.id + '\')"><div class="ph">' + media + play + Render.tag(p) + '<span class="like-pill">' + ic('heart', 14, isLiked) + ' <span id="lk-' + p.id + '">' + p.likes + '</span></span></div>' + body + actions + Gallery.cc(p) + '</article>';
+      return '<article class="card" style="--fd:' + fd + '"' + (p.tag === 'sold' ? ' data-sold="1"' : '') + ' onclick="Detail.open(\'' + p.id + '\')"><div class="ph">' + media + play + multi + Render.tag(p) + '<span class="like-pill">' + ic('heart', 14, isLiked) + ' <span id="lk-' + p.id + '">' + p.likes + '</span></span></div>' + body + actions + Gallery.cc(p) + '</article>';
     }).join('');
     const modalOpen = !!document.querySelector('.overlay.show');
     if (modalOpen) { grid.innerHTML = html; grid.style.opacity = '1'; Physics.bindTilt(); Reveal.scan(); return; }
@@ -768,6 +772,24 @@ Object.assign(Gallery, {
   }
 });
 
+/* ── PHOTO STACK: several photos of one piece, next button at middle right ── */
+const Stack = {
+  html(p) {
+    const n = p.images.length;
+    return '<div class="stack" data-i="0" data-n="' + n + '"><div class="stack-track">'
+      + p.images.map(function (u, i) { return '<img src="' + esc(u) + '" alt="' + esc(p.title) + ' photo ' + (i + 1) + '"' + (i ? ' loading="lazy"' : '') + '>'; }).join('')
+      + '</div><button type="button" class="stack-btn stack-prev" aria-label="Previous photo" onclick="event.stopPropagation();Stack.go(this,-1)">‹</button>'
+      + '<button type="button" class="stack-btn stack-next" aria-label="See more photos" onclick="event.stopPropagation();Stack.go(this,1)">›</button>'
+      + '<span class="stack-count">1 / ' + n + '</span></div>';
+  },
+  go(btn, d) {
+    const el = btn.closest('.stack'), n = +el.dataset.n;
+    const i = (+el.dataset.i + d + n) % n; el.dataset.i = i;
+    el.querySelector('.stack-track').style.transform = 'translateX(-' + (i * 100) + '%)';
+    el.querySelector('.stack-count').textContent = (i + 1) + ' / ' + n;
+  }
+};
+
 /* ── DETAIL + COMMENTS ── */
 const Detail = {
   id: null,
@@ -779,6 +801,7 @@ const Detail = {
     GA.event('view_item', { id: id });
     const isVid = p.type === 'video', dm = $('dMedia');
     if (isVid && p.video) dm.innerHTML = Media.embed(p);
+    else if (p.images.length > 1) dm.innerHTML = Stack.html(p);
     else if (p.images[0]) dm.innerHTML = '<img src="' + esc(p.images[0]) + '" alt="' + esc(p.title) + '">';
     else dm.innerHTML = '<div style="padding:40px;opacity:.5">' + Render.glyph(isVid ? 'video' : p.category) + '</div>';
     $('dTitle').textContent = p.title;
@@ -1272,12 +1295,12 @@ const Settings = {
 
 /* ── EDITOR (works and videos) ── */
 const Editor = {
-  eid: null, kind: 'artwork', imgs: [],
+  eid: null, kind: 'artwork', imgs: [], raw: {}, hd: false,
   tag: '',
   setTag(b) { this.tag = b.dataset.tag || ''; this.paintTag(); UI.hap(); },
   paintTag() { const t = this.tag || ''; document.querySelectorAll('#e_tagSeg button').forEach(function (b) { b.classList.toggle('on', (b.dataset.tag || '') === t); }); },
   openNew(kind) {
-    this.eid = null; this.kind = kind; this.imgs = []; this.tag = ''; $('e_tagText').value = ''; this.paintTag();
+    this.eid = null; this.kind = kind; this.imgs = []; this.raw = {}; this.tag = ''; $('e_tagText').value = ''; this.paintTag();
     $('editorTitle').textContent = kind === 'video' ? 'Add a video' : 'Add an artwork';
     $('editorSub').textContent = kind === 'video' ? 'Paste a YouTube, TikTok or Vimeo link.' : 'Photos sell the piece. Bright, clear images work best.';
     ['e_title', 'e_desc', 'e_price', 'e_dims', 'e_image', 'e_video', 'e_duration', 'e_vdate', 'e_vthumb', 'e_compare'].forEach(function (id) { $(id).value = ''; });
@@ -1289,7 +1312,7 @@ const Editor = {
   },
   openEdit(id) {
     const p = Store.products.find(function (x) { return x.id === id; }); if (!p) return;
-    this.eid = id; this.kind = p.type || 'artwork'; this.imgs = p.images.slice();
+    this.eid = id; this.kind = p.type || 'artwork'; this.imgs = p.images.slice(); this.raw = {};
     this.tag = p.tag || ''; $('e_tagText').value = p.tagText || ''; this.paintTag();
     $('editorTitle').textContent = this.kind === 'video' ? 'Edit video' : 'Edit artwork';
     $('editorSub').textContent = 'Changes publish to every device when saved.';
@@ -1319,20 +1342,63 @@ const Editor = {
     $('img_up').classList.toggle('sel', up); $('img_url').classList.toggle('sel', !up);
     $('imgUpWrap').style.display = up ? 'block' : 'none'; $('e_image').style.display = up ? 'none' : 'block';
   },
+  q() { return this.hd ? [4096, 0.97] : [2400, 0.92]; },
+  setQuality(hd) {
+    this.hd = !!hd;
+    $('q_std').classList.toggle('sel', !this.hd); $('q_hd').classList.toggle('sel', this.hd);
+    this.reprocess();
+  },
+  async reprocess() {
+    const self = this, keys = Object.keys(this.raw); if (!keys.length) return;
+    Progress.show();
+    const q = this.q(), next = {};
+    for (let i = 0; i < this.imgs.length; i++) {
+      const src = this.imgs[i], orig = this.raw[src]; if (!orig) continue;
+      Progress.set(i / this.imgs.length * 100, 'Re-processing photo ' + (i + 1));
+      const out = await compressImage(orig, q[0], q[1]);
+      this.imgs[i] = out; next[out] = orig;
+    }
+    this.raw = next; Progress.hide(); this.renderPrev();
+  },
   async imgFiles(ev) {
     const files = Array.from(ev.target.files); if (!files.length) return;
-    if (files.some(function (f) { return f.size > 12 * 1024 * 1024; })) { Toasts.push('Image too large. Max 12MB per photo.'); return; }
+    if (files.some(function (f) { return f.size > 25 * 1024 * 1024; })) { Toasts.push('Image too large. Max 25MB per photo.'); ev.target.value = ''; return; }
     Progress.show();
+    const q = this.q();
     for (let i = 0; i < files.length; i++) {
       Progress.set(i / files.length * 100, 'Preparing photo ' + (i + 1) + ' of ' + files.length);
-      this.imgs.push(await compressImage(await readAsDataURL(files[i])));
+      const orig = await readAsDataURL(files[i]);
+      const out = await compressImage(orig, q[0], q[1]);
+      this.imgs.push(out); this.raw[out] = orig;
     }
-    Progress.hide();
+    Progress.hide(); ev.target.value = '';
     this.renderPrev();
   },
   imgFromUrl() { const u = val('e_image').trim(); if (u) { this.imgs = [u].concat(this.imgs.filter(function (i) { return i !== u; })); this.renderPrev(); } },
-  renderPrev() { $('imgPreview').innerHTML = this.imgs.map(function (src, i) { return '<img src="' + esc(src) + '" title="Tap to remove" onclick="Editor.dropImg(' + i + ')" loading="lazy" alt="">'; }).join(''); },
-  dropImg(i) { this.imgs.splice(i, 1); this.renderPrev(); },
+  renderPrev() {
+    const n = this.imgs.length;
+    $('imgPreview').innerHTML = this.imgs.map(function (src, i) {
+      return '<div class="pv"><img src="' + esc(src) + '" onclick="Editor.zoom(' + i + ')" alt="Photo ' + (i + 1) + ' preview">'
+        + (i === 0 ? '<span class="pv-cover">Cover</span>' : '')
+        + '<button type="button" class="pv-x" aria-label="Remove photo" onclick="Editor.dropImg(' + i + ')">×</button>'
+        + (i > 0 ? '<button type="button" class="pv-l" aria-label="Move earlier" onclick="Editor.moveImg(' + i + ',-1)">‹</button>' : '')
+        + (i < n - 1 ? '<button type="button" class="pv-r" aria-label="Move later" onclick="Editor.moveImg(' + i + ',1)">›</button>' : '')
+        + '</div>';
+    }).join('');
+    const c = $('imgCount'); if (c) c.textContent = n ? n + (n === 1 ? ' photo' : ' photos staged · they show as one stack') : '';
+  },
+  dropImg(i) { const r = this.imgs.splice(i, 1)[0]; delete this.raw[r]; this.renderPrev(); },
+  moveImg(i, d) { const j = i + d; if (j < 0 || j >= this.imgs.length) return; const t = this.imgs[i]; this.imgs[i] = this.imgs[j]; this.imgs[j] = t; this.renderPrev(); },
+  zoom(i) {
+    let lb = $('akLightbox');
+    if (!lb) {
+      lb = document.createElement('div'); lb.id = 'akLightbox'; lb.className = 'ak-lightbox';
+      lb.onclick = function () { lb.classList.remove('show'); };
+      document.body.appendChild(lb);
+    }
+    lb.innerHTML = '<img src="' + esc(this.imgs[i]) + '" alt="Full-size preview"><button type="button" aria-label="Close">×</button>';
+    lb.classList.add('show');
+  },
   videoMeta() {
     const v = Media.parse(val('e_video').trim());
     if (v.provider === 'youtube' && !val('e_vthumb')) $('e_vthumb').value = 'https://img.youtube.com/vi/' + v.id + '/hqdefault.jpg';
@@ -1364,8 +1430,7 @@ const Editor = {
         for (const im of this.imgs) {
           if (!im.startsWith('data:')) { out.push(im); continue; }
           Progress.set(done / pend * 100, 'Preparing photo ' + (done + 1) + ' of ' + pend);
-          const small = await compressImage(im);
-          const blob = await (await fetch(small)).blob();
+          const blob = await (await fetch(im)).blob();
           const url = await uploadFile(blob, 'art', function (f) {
             Progress.set((done + f) / pend * 100, 'Uploading photo ' + (done + 1) + ' of ' + pend + ' · ' + Math.round(f * 100) + '%');
           });

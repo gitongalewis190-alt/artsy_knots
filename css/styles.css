@@ -567,3 +567,21 @@ body[data-surface="gradient"] .card{background:linear-gradient(160deg,color-mix(
 body[data-glass="soft"] .overlay{background:rgba(3,5,15,.4);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 body[data-glass="soft"] .modal,body[data-glass="soft"] .guide-panel,body[data-glass="soft"] .cart,body[data-glass="soft"] .console{backdrop-filter:blur(18px) saturate(160%)!important;-webkit-backdrop-filter:blur(18px) saturate(160%)!important}
 body[data-lowperf] .overlay,body[data-lowperf] .modal,body[data-lowperf] .guide-panel,body[data-lowperf] .cart,body[data-lowperf] .console{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+/* photo stack + editor previews */
+.prev-strip .pv{position:relative;width:72px;height:72px}
+.prev-strip .pv img{width:72px;height:72px;border-radius:10px;object-fit:cover}
+.pv-x,.pv-l,.pv-r{position:absolute;border:0;background:rgba(0,0,0,.65);color:#fff;border-radius:50%;width:20px;height:20px;line-height:18px;font-size:14px;cursor:pointer;padding:0}
+.pv-x{top:-6px;right:-6px}.pv-l{bottom:2px;left:2px}.pv-r{bottom:2px;right:2px}
+.pv-cover{position:absolute;top:3px;left:3px;font-size:.58rem;background:rgba(0,0,0,.65);color:#fff;border-radius:6px;padding:1px 5px}
+.ak-lightbox{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center}
+.ak-lightbox.show{display:flex}
+.ak-lightbox img{max-width:96vw;max-height:94vh;object-fit:contain;image-rendering:auto}
+.ak-lightbox button{position:absolute;top:14px;right:18px;background:none;border:0;color:#fff;font-size:2rem;cursor:pointer}
+.stack{position:relative;overflow:hidden;width:100%;height:100%}
+.stack-track{display:flex;height:100%;transition:transform .35s ease}
+.stack-track img{flex:0 0 100%;min-width:0}
+.stack-btn{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:1.6rem;line-height:1;cursor:pointer;z-index:2}
+.stack-next{right:10px}.stack-prev{left:10px}
+.stack-count{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-size:.72rem;padding:2px 10px;border-radius:12px}
+.stack-badge{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.55);color:#fff;font-size:.7rem;padding:4px 9px;border-radius:14px;z-index:2;pointer-events:none}

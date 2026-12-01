@@ -507,7 +507,9 @@
         <div class="seg-mini"><button id="img_up" class="sel" onclick="Editor.imgMode('upload')">Upload</button><button id="img_url" onclick="Editor.imgMode('url')">Link</button></div>
         <div id="imgUpWrap"><label class="drop-zone">Tap to upload (one or several)<input type="file" accept="image/*" multiple style="display:none" onchange="Editor.imgFiles(event)"></label></div>
         <input class="input" id="e_image" placeholder="https://…/piece.jpg" style="display:none;margin-top:8px" oninput="Editor.imgFromUrl()">
+        <div class="seg-mini" style="margin-top:10px"><button type="button" id="q_std" class="sel" onclick="Editor.setQuality(false)">Standard</button><button type="button" id="q_hd" onclick="Editor.setQuality(true)">Highest resolution</button></div>
         <div class="prev-strip" id="imgPreview"></div>
+        <div class="hint" id="imgCount" style="margin-top:6px"></div>
       </div>
     </div>
     <div id="e_vidBlock" style="display:none">
