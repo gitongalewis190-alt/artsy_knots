@@ -744,7 +744,8 @@ const Media = {
 Render.tag = function (p) {
   if (!p.tag) return '';
   const nm = { available: 'Available', sold: 'Sold', featured: 'Featured' };
-  return '<span class="tagbadge tg-' + esc(p.tag) + '">' + esc(p.tagText || nm[p.tag] || '') + '</span>';
+  const prem = p.tag === 'featured' && /^premium$/i.test(p.tagText || '');
+  return '<span class="tagbadge tg-' + (prem ? 'premium' : esc(p.tag)) + '">' + esc(p.tagText || nm[p.tag] || '') + '</span>';
 };
 Object.assign(Gallery, {
   cmtBtn(p) {
@@ -1297,8 +1298,16 @@ const Settings = {
 const Editor = {
   eid: null, kind: 'artwork', imgs: [], raw: {}, hd: false,
   tag: '',
-  setTag(b) { this.tag = b.dataset.tag || ''; this.paintTag(); UI.hap(); },
-  paintTag() { const t = this.tag || ''; document.querySelectorAll('#e_tagSeg button').forEach(function (b) { b.classList.toggle('on', (b.dataset.tag || '') === t); }); },
+  setTag(b) {
+    const t = b.dataset.tag || '', txt = $('e_tagText');
+    if (t === 'premium') { this.tag = 'featured'; txt.value = 'Premium'; }
+    else { this.tag = t; if (/^premium$/i.test(txt.value.trim())) txt.value = ''; }
+    this.paintTag(); UI.hap();
+  },
+  paintTag() {
+    const t = (this.tag === 'featured' && /^premium$/i.test($('e_tagText').value.trim())) ? 'premium' : (this.tag || '');
+    document.querySelectorAll('#e_tagSeg button').forEach(function (b) { b.classList.toggle('on', (b.dataset.tag || '') === t); });
+  },
   openNew(kind) {
     this.eid = null; this.kind = kind; this.imgs = []; this.raw = {}; this.tag = ''; $('e_tagText').value = ''; this.paintTag();
     $('editorTitle').textContent = kind === 'video' ? 'Add a video' : 'Add an artwork';
@@ -2144,6 +2153,60 @@ const _showAuth = Auth.show;
 Auth.show = function (v) { _showAuth.call(Auth, v); Auth.paintMethods(); };
 const _presentConsole = Console.present;
 Console.present = function () { _presentConsole.call(Console); Passkey.renderList(); };
+
+/* ── WELCOME: what's new card for the studio owner, shown on sign-in until acknowledged ── */
+const Welcome = {
+  KEY: 'ak.upd.2026-12',
+  seen() { try { return localStorage.getItem(this.KEY) === '1'; } catch (e) { return false; } },
+  mark() { try { localStorage.setItem(this.KEY, '1'); } catch (e) {} },
+  ensure() {
+    if ($('welcomeOverlay')) return;
+    const o = document.createElement('div');
+    o.className = 'overlay'; o.id = 'welcomeOverlay'; o.style.zIndex = '1400';
+    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'wlTitle');
+    document.body.appendChild(o);
+  },
+  maybe() { if (this.seen() || !Auth.isAdmin) return; this.show(); },
+  show() {
+    this.ensure();
+    $('welcomeOverlay').innerHTML = '<div class="modal wl">'
+      + '<div class="wl-kicker">Studio update</div>'
+      + '<h3 id="wlTitle">Welcome back, Bernice.</h3>'
+      + '<p class="wl-lede">Lewis has got your back. Your app just got an upgrade, so your vision shows up exactly as you made it.</p>'
+      + '<ul class="wl-list">'
+      + '<li><b>Sharper photos</b><span>Uploads now keep up to 2400 px at high quality. The smoky look is gone.</span></li>'
+      + '<li><b>Highest resolution</b><span>One tap in the editor lifts photos to 4096 px for your finest pieces.</span></li>'
+      + '<li><b>Preview before you save</b><span>Tap any photo to see it full screen, reorder it, or remove it. The first photo is your cover.</span></li>'
+      + '<li><b>Photo stacks</b><span>Add several photos to one work. Visitors get a button on the right to browse them all.</span></li>'
+      + '<li><b>Premium label</b><span>Mark your finest work with a gold Premium badge, next to Available, Sold and Featured.</span></li>'
+      + '</ul>'
+      + '<div class="wl-actions"><button type="button" class="cbtn cbtn-primary" onclick="Welcome.gotIt()">Got it</button>'
+      + '<button type="button" class="cbtn" onclick="Welcome.test()">Test it</button></div>'
+      + '</div>';
+    UI.openOverlay('welcomeOverlay');
+  },
+  gotIt() { this.mark(); $('welcomeOverlay').classList.remove('show'); UI.hap(); },
+  _unlock() { if (!document.querySelector('.overlay.show') && !$('console').classList.contains('show')) UI.unlockScroll(); },
+  test() {
+    this.mark();
+    const works = Store.products.filter(function (p) { return p.type !== 'video'; });
+    const opts = works.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.title) + '</option>'; }).join('');
+    $('welcomeOverlay').innerHTML = '<div class="modal wl">'
+      + '<div class="wl-kicker">Try it now</div><h3 id="wlTitle">Pick how you’d like to test.</h3>'
+      + '<p class="wl-lede">Nothing changes until you press Save work.</p>'
+      + (works.length ? '<div class="field"><label>Re-upload a photo for an existing work</label><select class="select" id="wl_pick">' + opts + '</select></div>'
+        + '<button type="button" class="cbtn cbtn-primary" style="width:100%;margin-bottom:10px" onclick="Welcome.go(\'edit\')">Re-upload a photo</button>' : '')
+      + '<button type="button" class="cbtn" style="width:100%" onclick="Welcome.go(\'new\')">Add a new product</button>'
+      + '<button type="button" class="wl-skip" onclick="Welcome.gotIt()">Not now</button></div>';
+  },
+  go(mode) {
+    const id = mode === 'edit' && $('wl_pick') ? $('wl_pick').value : null;
+    $('welcomeOverlay').classList.remove('show');
+    if (id) Editor.openEdit(id); else Editor.openNew('artwork');
+  }
+};
+const _presentWelcome = Console.present;
+Console.present = function () { _presentWelcome.call(Console); setTimeout(function () { Welcome.maybe(); }, 450); };
 
 /* ── STUDIO CARE: live storage, reset with 30-day undo, email change, welcome ── */
 const Studio = {
