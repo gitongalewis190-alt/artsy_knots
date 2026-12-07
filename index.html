@@ -21,12 +21,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{var c=JSON.parse(localStorage.getItem('ak.cache.v6')||'{}'),s=c.layout&&c.layout.style;if(s){document.documentElement.dataset.style=s;document.documentElement.dataset.mode=(c.theme&&c.theme.dark)?'dark':'light'}}catch(e){}</script>
-<link rel="stylesheet" href="css/styles.css">
-<link rel="stylesheet" href="css/interface-styles.css">
-<link rel="stylesheet" href="css/changelog.css">
+<script>/* Paint the studio's own look before the first frame: no default colours, no flash */
+(function(){var r=document.documentElement;try{var c=JSON.parse(localStorage.getItem('ak.cache.v6')||'null');
+if(c&&c.theme){var t=c.theme,st=c.layout&&c.layout.style,s=r.style;
+r.dataset.mode=t.dark?'dark':'light';
+if(st){r.dataset.style=st}else{s.setProperty('--accent',t.accent);s.setProperty('--accent-2',t.accent2);s.setProperty('--bg-1',t.bg1);s.setProperty('--bg-2',t.bg2);s.setProperty('--bg-3',t.bg3);s.background=t.bg3}
+}else{r.className+=' ak-boot'}}catch(e){r.className+=' ak-boot'}})();</script>
+<link rel="stylesheet" href="css/styles.css?v=20261207">
+<link rel="stylesheet" href="css/interface-styles.css?v=20261207">
+<link rel="stylesheet" href="css/changelog.css?v=20261207">
 </head>
 <body data-density="standard" data-shape="default" data-view="glass" data-theme="light">
+<script>try{document.body.dataset.theme=document.documentElement.dataset.mode||"light"}catch(e){}</script>
 
 <div id="introScreen" class="intro-screen" aria-hidden="true">
   <div class="intro-content">
@@ -579,9 +585,9 @@
 <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="false"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" defer></script>
-<script src="js/vendor/qrcode.js" defer></script>
+<script src="js/vendor/qrcode.js?v=20261207" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@simplewebauthn/browser@13.1.0/dist/bundle/index.umd.min.js" defer></script>
-<script src="js/vendor/xlsx.full.min.js" defer></script>
-<script src="js/app.js" defer></script>
+<script src="js/vendor/xlsx.full.min.js?v=20261207" defer></script>
+<script src="js/app.js?v=20261207" defer></script>
 </body>
 </html>

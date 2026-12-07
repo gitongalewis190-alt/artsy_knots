@@ -589,3 +589,9 @@ body[data-lowperf] .overlay,body[data-lowperf] .modal,body[data-lowperf] .guide-
 /* premium label */
 .tg-premium{background:linear-gradient(135deg,#f5d77a,#c9962b);color:#3a2a05!important;font-weight:700}
 .tag-seg button[data-tag="premium"].on{background:linear-gradient(135deg,#f5d77a,#c9962b);color:#3a2a05}
+
+/* First visit on a new device: show a neutral opening until the studio's own look has loaded */
+.intro-screen{transition:background .35s}
+.ak-boot #introScreen{background-image:none!important;background-color:#fbf9f7!important}
+.ak-boot #introScreen .intro-content{opacity:0}
+.intro-content{transition:opacity .35s}

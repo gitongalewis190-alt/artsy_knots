@@ -552,7 +552,8 @@ const Render = {
     if (sid) { ['--accent', '--accent-2', '--bg-1', '--bg-2', '--bg-3'].forEach(function (k) { r.removeProperty(k); }); }
     else { r.setProperty('--accent', t.accent); r.setProperty('--accent-2', t.accent2); r.setProperty('--bg-1', t.bg1); r.setProperty('--bg-2', t.bg2); r.setProperty('--bg-3', t.bg3); }
     if (sid) { document.body.dataset.style = sid; root.dataset.style = sid; root.dataset.mode = mode; }
-    else { delete document.body.dataset.style; delete root.dataset.style; delete root.dataset.mode; }
+    else { delete document.body.dataset.style; delete root.dataset.style; root.dataset.mode = mode; }
+    r.background = sid ? '' : t.bg3;
     document.body.dataset.theme = mode;
     document.body.dataset.density = l.density; document.body.dataset.shape = l.shape;
     document.body.dataset.border = l.border || 'soft'; document.body.dataset.surface = l.surface || 'glass'; document.body.dataset.glass = l.glass || 'deep';
@@ -2605,19 +2606,30 @@ const Reveal = {
   scan() { if (!this.io) return; document.querySelectorAll('.reveal:not(.in)').forEach(function (el) { Reveal.io.observe(el); }); }
 };
 
-/* ── INTRO ── */
-function initIntro() {
-  const intro = $('introScreen');
-  if (!intro) return;
-  const b = Store.state.brand;
-  const logo = $('rotatingLogo');
+/* ── INTRO ── the opening screen always shows the studio's real, current look; it waits for fresh data on first visits */
+function syncIntro() {
+  const b = Store.state.brand, logo = $('rotatingLogo'); if (!logo) return;
   if (b.logoUrl) logo.innerHTML = '<img src="' + esc(b.logoUrl) + '" alt="' + esc(b.name) + '" style="width:100%;height:100%;object-fit:cover;border-radius:20px">';
   else logo.textContent = b.logoLetter || 'A';
   $('introText').innerHTML = '<p class="welcome-text">Welcome into my world<br>by ' + esc(b.name) + '\'s thoughts,<br>creativity, and perception<br>of the world.</p>';
-  const cls = 'intro-out-' + (Store.state.layout.introTransition || 'fade');
-  setTimeout(function () { intro.classList.add(cls); }, 5200);
-  setTimeout(function () { intro.style.display = 'none'; }, 5900);
-  setTimeout(function () { Studio.checkWelcome(); }, 6200);
+}
+function replayIntro() {
+  const logo = $('rotatingLogo'), txt = $('introText');
+  [logo, txt].forEach(function (el) { if (!el) return; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
+}
+function initIntro(fresh) {
+  const intro = $('introScreen');
+  if (!intro) return;
+  const cold = document.documentElement.classList.contains('ak-boot');
+  if (!cold) syncIntro();
+  const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  const ready = Promise.race([fresh, sleep(9000)]);
+  const wait = cold ? ready.then(function () { return sleep(4800); }) : Promise.all([ready, sleep(5200)]);
+  wait.then(function () {
+    intro.classList.add('intro-out-' + (Store.state.layout.introTransition || 'fade'));
+    setTimeout(function () { intro.style.display = 'none'; }, 700);
+    setTimeout(function () { Studio.checkWelcome(); }, 1000);
+  });
 }
 
 /* ── EVENTS ── */
@@ -2672,10 +2684,15 @@ async function boot() {
 
   /* 1. Instant: paint from this device's last-known studio, so nothing waits on the network */
   Store.readCache();
+  /* Fresh data starts loading right now, in parallel; the opening screen waits for it */
+  const fresh = Promise.allSettled([Store.loadSettings(), Store.loadProducts(), Store.loadCategories()]).then(function () {
+    Render.all(); syncIntro();
+    if (document.documentElement.classList.contains('ak-boot')) { document.documentElement.classList.remove('ak-boot'); replayIntro(); }
+  });
   Cart.restore(); Cart.bump();
   Render.all();
   Gallery.skeleton();
-  initIntro();
+  initIntro(fresh);
   Reveal.init();
   Physics.initRipple();
   Physics.initNeural();
@@ -2685,8 +2702,7 @@ async function boot() {
   wireAuth();
 
   /* 2. Background: fresh data from Supabase, all at once */
-  await Promise.allSettled([Store.loadSettings(), Store.loadProducts(), Store.loadCategories()]);
-  Render.all();
+  await fresh;
   GA.init();
 
   /* 3. Owner session, if this device is already signed in */
