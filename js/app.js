@@ -793,7 +793,7 @@ Object.assign(Gallery, {
    hover arrows all move between photos without opening anything. After 1.5 s in view the photo
    leans a little toward the others, once, so visitors know there is more. */
 const Stack = {
-  HINT_MS: 1500, SWIPE: 36, hinted: new Set(), io: null, timers: new Map(),
+  HINT_MS: 1500, GAP_MS: 3200, SWIPE: 36, io: null, seen: null,
   html(p, kind) {
     const n = p.images.length, big = kind === 'detail';
     return '<div class="stack ' + (big ? 'stack-lg' : 'stack-sm') + '" data-i="0" data-n="' + n + '" data-pid="' + esc(p.id) + (big ? 'd' : '') + '" data-title="' + esc(p.title) + '" style="--i:0" tabindex="0" role="group" aria-roledescription="carousel" aria-label="' + esc(p.title) + ', photo 1 of ' + n + '. Tap or swipe for more.">'
@@ -814,24 +814,44 @@ const Stack = {
     this.warm(el);
   },
   warm(el) { if (el._warm) return; el._warm = true; el.querySelectorAll('img[loading="lazy"]').forEach(function (im) { im.loading = 'eager'; }); },
-  touched(el) { el.dataset.touched = '1'; this.hinted.add(el.dataset.pid); clearTimeout(this.timers.get(el)); },
-  /* Watches stacks inside a root; after 1.5 s of being mostly visible, leans once toward the next photo */
+  /* A person acted on this stack: the hint stops until the stack leaves view and returns */
+  touched(el) { el._stop = true; clearTimeout(el._t); el.classList.remove('peek'); },
+  arm(el, ms) { clearTimeout(el._t); el._t = setTimeout(function () { Stack.fire(el); }, ms); },
+  /* Two quick leans toward the next photo, a pause, then again, until the visitor scrolls or acts */
+  fire(el) {
+    if (!el.isConnected || !el._vis || el._stop || +el.dataset.i !== 0) return;
+    el._started = true; el.classList.add('peek');
+    el.addEventListener('animationend', function () {
+      el.classList.remove('peek');
+      if (el._vis && !el._stop && +el.dataset.i === 0) Stack.arm(el, Stack.GAP_MS);
+    }, { once: true });
+  },
+  /* Watches stacks inside a root: 1.5 s after one is mostly in view and the page is still, it starts leaning */
   watch(root) {
     if (!('IntersectionObserver' in window)) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!this.io) this.io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        const el = e.target;
-        if (!e.isIntersecting) { clearTimeout(Stack.timers.get(el)); return; }
-        if (el.dataset.touched || Stack.hinted.has(el.dataset.pid) || +el.dataset.i !== 0) return;
-        clearTimeout(Stack.timers.get(el));
-        Stack.timers.set(el, setTimeout(function () {
-          if (el.dataset.touched || +el.dataset.i !== 0 || !el.isConnected) return;
-          Stack.hinted.add(el.dataset.pid); el.classList.add('peek');
-          el.addEventListener('animationend', function () { el.classList.remove('peek'); }, { once: true });
-        }, Stack.HINT_MS));
-      });
-    }, { threshold: 0.6 });
+    if (!this.io) {
+      this.seen = new Set();
+      this.io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          const el = e.target;
+          if (e.isIntersecting) { el._vis = true; el._stop = false; el._started = false; Stack.seen.add(el); Stack.arm(el, Stack.HINT_MS); }
+          else { el._vis = false; clearTimeout(el._t); el.classList.remove('peek'); Stack.seen.delete(el); }
+        });
+      }, { threshold: 0.6 });
+      let raf = 0;
+      addEventListener('scroll', function () {
+        if (raf) return; raf = requestAnimationFrame(function () {
+          raf = 0;
+          Stack.seen.forEach(function (el) {
+            if (el._stop) return;
+            if (el._started) Stack.touched(el);          /* already leaning: scrolling ends it */
+            else Stack.arm(el, Stack.HINT_MS);           /* not yet: wait for the page to settle */
+          });
+        });
+      }, { passive: true, capture: true });
+    }
+    this.seen.forEach(function (el) { if (!el.isConnected) { Stack.io.unobserve(el); Stack.seen.delete(el); } });
     root.querySelectorAll('.stack').forEach(function (el) { Stack.io.observe(el); });
   },
   init() {
